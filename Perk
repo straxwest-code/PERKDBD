@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Générateur de Perks - Dead by Daylight</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+  :root{
+    --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F8FAFC; --line:#E2E8F0;
+    --text:#0F172A; --muted:#64748B; --amber:#D97706; --teal:#0D9488; --survivor:#10B981; --killer:#EF4444;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Inter', sans-serif;}
+  .app-root{padding:20px 16px 40px;max-width:520px;margin:0 auto;}
+  .header{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+  .header-icon{width:38px;height:38px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--amber);font-size:19px;}
+  .header h1{font-family:'Oswald', sans-serif;font-weight:600;font-size:19px;letter-spacing:0.02em;text-transform:uppercase;margin:0;}
+  .header p{margin:2px 0 0;font-size:12.5px;color:var(--muted);}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,0.04);}
+  
+  .role-selector{display:flex;gap:8px;margin-bottom:14px;}
+  .role-btn{flex:1;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-family:'Oswald',sans-serif;font-size:15px;font-weight:600;cursor:pointer;color:var(--muted);transition:all .15s ease;}
+  .role-btn.active.survivor{background:var(--survivor);color:#FFFFFF;border-color:var(--survivor);}
+  .role-btn.active.killer{background:var(--killer);color:#FFFFFF;border-color:var(--killer);}
+
+  .btn{border:none;border-radius:10px;font-family:'Inter', sans-serif;font-weight:600;font-size:15px;cursor:display;display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:46px;transition:transform .12s ease, opacity .12s ease;}
+  .btn:active{transform:scale(0.97);}
+  .btn-generate{background:var(--amber);color:#FFFFFF;}
+  .btn-generate:hover{background:#B45309;}
+
+  .perks-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px;}
+  .perk-card{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;animation:fadeIn 0.3s ease;}
+  .perk-num{font-family:'Oswald',sans-serif;font-weight:700;font-size:16px;width:28px;height:28px;border-radius:6px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0;}
+  .perk-info{flex:1;min-width:0;}
+  .perk-name{font-family:'Oswald',sans-serif;font-weight:600;font-size:16px;margin:0 0 2px;color:var(--text);}
+  .perk-desc{font-size:12px;color:var(--muted);line-height:1.4;}
+
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  .empty-state{text-align:center;padding:24px;color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:12px;}
+</style>
+</head>
+<body>
+<div class="app-root">
+  <div class="header">
+    <div class="header-icon">🎲</div>
+    <div>
+      <h1>Randomizer DbD</h1>
+      <p>Tirage au sort de perks pour Survivant et Tueur</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="role-selector">
+      <button class="role-btn survivor active" id="btnSurvivor" onclick="setRole('survivor')">Survivant</button>
+      <button class="role-btn killer" id="btnKiller" onclick="setRole('killer')">Tueur</button>
+    </div>
+    <button class="btn btn-generate" onclick="generatePerks()">Générer 4 Perks Aléatoires</button>
+  </div>
+
+  <div id="resultsContainer">
+    <div class="empty-state">Sélectionne ton rôle et clique sur le bouton pour lancer le tirage !</div>
+  </div>
+</div>
+
+<script>
+const SURVIVOR_PERKS = [
+  { name: "Sprint final (Sprint Burst)", desc: "Commencer à courir déclenche un sprint à 150 % de votre vitesse de course normale pendant 3 secondes." },
+  { name: "Adrénaline (Adrenaline)", desc: "Vous libère de votre état instantanément et vous propulse en vitesse de pointe lorsque les portes de sortie sont alimentées." },
+  { name: "Volonté de fer (Iron Will)", desc: "Les grognements de douleur causés par les blessures sont réduits de 100 % lorsque vous êtes immobile ou en mouvement." },
+  { name: "Résilience (Resilience)", desc: "Augmente la vitesse de réparation, de sabotage, de soin, de fouille et de franchissement de 9 % lorsque vous êtes blessé." },
+  { name: "Évasion (Lithe)", desc: "Franchir un obstacle déclenche un sprint à 150 % de votre vitesse normale pendant 3 secondes." },
+  { name: "Antagonisme (Decisive Strike)", desc: "Vous donne un moyen de riposter si le Tueur vous attrape après avoir été décroché ou vous être échappé du crochet." },
+  { name: "Survivant né (Unbreakable)", desc: "Vous donne la capacité de vous relever entièrement par vous-même une fois par match à partir de l'état agonisant." },
+  { name: "Bénédiction : Cercle de soins", desc: "Permet de bénir un totem pour créer un cercle qui augmente la vitesse de soin et permet de se soigner sans trousse." },
+  { name: "Bouée de sauvetage (Borrowed Time)", desc: "Prolonge l'effet d'endurance et de hâte sur un survivant que vous venez de décrocher dans la Terreur du Tueur." },
+  { name: "Électrochoc (Balanced Landing)", desc: "Réduit l'effet de ralentissement lors d'une chute de 75 % et déclenche un sprint à 150 % en atterrissant." },
+  { name: "Faux-fuyant (Dead Hard)", desc: "Appuie sur le bouton de capacité active en courant pour vous élancer et bénéficier de l'effet d'endurance." },
+  { name: "Liens (Bond)", desc: "Révèle l'aura des alliés se trouvant dans un rayon de 36 mètres autour de vous." },
+  { name: "Affranchissement (Kindred)", desc: "Révèle l'aura de vos alliés lorsque quelqu'un est suspendu, et l'aura du Tueur s'il s'approche du crochet." },
+  { name: "Détective aguerri (Windows of Opportunity)", desc: "Révèle l'aura des palettes, des murs cassables et des fenêtres dans un rayon de 32 mètres." }
+];
+
+const KILLER_PERKS = [
+  { name: "Grêle de coups (Save the Best for Last)", desc: "Gagnez des jetons en touchant des Survivants autres que votre obsession. Chaque jeton réduit le temps de récupération des attaques." },
+  { name: "Intervention corrompue (Corrupt Intervention)", desc: "Les 3 générateurs les plus éloignés de vous sont bloqués par l'Entité au début du match pendant 120 secondes." },
+  { name: "Électrocution (Pop Goes the Weasel)", desc: "Après avoir accroché un Survivant, endommager un générateur dans les 45 secondes supprime instantanément 25 % de sa progression." },
+  { name: "Maître-chanteur (Hex: Ruin)", desc: "Tous les générateurs régressent automatiquement lorsqu'ils ne sont pas réparés, tant que le Totem hanté est debout." },
+  { name: "Agitation (Agitation)", desc: "Augmente votre vitesse de déplacement en portant un Survivant et élargit votre rayon de Terreur." },
+  { name: "Auscultation (Whispers)", desc: "Vous entends un murmure de l'Entité lorsque le Tueur se trouve à moins de 32 mètres d'un Survivant." },
+  { name: "Brutalité (Brutal Strength)", desc: "Augmente la vitesse à laquelle vous détruisez les palettes, les murs cassables et endommagez les générateurs de 20 %." },
+  { name: "Murmure de l'antre (Barbecue & Chilli)", desc: "Après avoir accroché un Survivant, l'aura de tous les autres Survivants situés à plus de 40 mètres vous est révélée pendant 4 secondes." },
+  { name: "Pression implacable (Overcharge)", desc: "Endommager un générateur surcharge sa difficulté, entraînant une régression plus rapide si le test d'habileté est raté." },
+  { name: "Monstre marin (Scourge Hook: Pain Resonance)", desc: "Accrocher un Survivant à un Crochet Scie fait exploser le générateur le plus avancé, lui retirant instantanément 25 %." },
+  { name: "Impensable (NOED - No One Escapes Death)", desc: "Lorsqu'un générateur reste à faire et que les portes sont alimentées, vous gagnez un bonus de vitesse et les attaques infligent l'état critique." },
+  { name: "Chasseur de têtes (Hex: Devour Hope)", desc: "Gagnez des jetons lorsque des Survivants sont sauvés d'un crochet loin de vous, conférant des bonus dévastateurs jusqu'à la mort instantanée." },
+  { name: "Prédateur (Predator)", desc: "Resserre les empreintes laissées par les Survivants, les rendant plus faciles à suivre." },
+  { name: "Lumière flamboyante (Lightborn)", desc: "Vous confère une immunité totale contre les aveuglements par lampe de poche ou grenade." }
+];
+
+let currentRole = 'survivor';
+
+function setRole(role) {
+  currentRole = role;
+  document.getElementById('btnSurvivor').classList.toggle('active', role === 'survivor');
+  document.getElementById('btnKiller').classList.toggle('active', role === 'killer');
+}
+
+function getRandomElements(arr, count) {
+  const shuffled = [...arr].sort(() => 0.5 - Math.random());
+  return shuffled.slice(0, count);
+}
+
+function generatePerks() {
+  const pool = currentRole === 'survivor' ? SURVIVOR_PERKS : KILLER_PERKS;
+  const chosen = getRandomElements(pool, 4);
+  
+  let html = `<div class="results-label" style="font-family:'Oswald',sans-serif;text-transform:uppercase;font-size:12px;letter-spacing:0.08em;color:var(--muted);margin:4px 2px 10px;">Perks ${currentRole === 'survivor' ? 'Survivant' : 'Tueur'} tirées au sort</div>`;
+  html += '<div class="perks-grid">';
+  
+  chosen.forEach((perk, index) => {
+    html += `
+      <div class="perk-card">
+        <div class="perk-num">${index + 1}</div>
+        <div class="perk-info">
+          <p class="perk-name">${perk.name}</p>
+          <p class="perk-desc">${perk.desc}</p>
+        </div>
+      </div>
+    `;
+  });
+  
+  html += '</div>';
+  document.getElementById('resultsContainer').innerHTML = html;
+}
+</script>
+</body>
+</html>
