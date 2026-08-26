@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alliances de Perks — Dead by Daylight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Cormorant:ital,wght@0,500;0,600;1,500&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#12151b;
+  --bg2:#1a1e26;
+  --panel:#1e232c;
+  --card:#20252f;
+  --card-hover:#262c38;
+  --line:#333a48;
+  --ink:#e9e4d8;
+  --muted:#8b93a3;
+  --killer:#b3282d;
+  --killer-soft:rgba(179,40,45,.16);
+  --killer-line:rgba(179,40,45,.45);
+  --survivor:#d9a441;
+  --survivor-soft:rgba(217,164,65,.16);
+  --survivor-line:rgba(217,164,65,.45);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(179,40,45,.08), transparent 60%),
+    radial-gradient(ellipse 900px 500px at 100% 0%, rgba(217,164,65,.06), transparent 60%),
+    var(--bg);
+  color:var(--ink);
+  font-family:'Work Sans',sans-serif;
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1,h2,h3{font-family:'Cormorant SC','Cormorant',serif;font-weight:700;margin:0;letter-spacing:.02em}
+.italic-serif{font-family:'Cormorant',serif;font-style:italic;font-weight:500}
+
+/* ===== Header ===== */
+header{
+  padding:28px 20px 18px;
+  border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:20;
+  background:rgba(18,21,27,.92);
+  backdrop-filter:blur(10px);
+}
+.header-inner{max-width:1180px;margin:0 auto}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand h1{font-size:32px;color:var(--ink)}
+.brand h1 span{color:var(--killer)}
+.brand .sub{color:var(--muted);font-size:14px;font-family:'Cormorant',serif;font-style:italic}
+
+/* Role toggle — "flashlight" switch */
+.roletoggle{
+  display:flex;gap:0;margin-top:18px;border:1px solid var(--line);
+  border-radius:10px;overflow:hidden;max-width:420px;
+}
+.roletoggle button{
+  flex:1;padding:11px 14px;background:var(--panel);border:0;color:var(--muted);
+  font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+  cursor:pointer;transition:.15s;
+}
+.roletoggle button.active[data-role="survivor"]{background:var(--survivor-soft);color:var(--survivor);box-shadow:inset 0 -2px 0 var(--survivor)}
+.roletoggle button.active[data-role="killer"]{background:var(--killer-soft);color:var(--killer);box-shadow:inset 0 -2px 0 var(--killer)}
+.roletoggle button:not(.active):hover{color:var(--ink)}
+
+/* Search + filters */
+.controls{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center}
+#search{
+  flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line);color:var(--ink);
+  padding:10px 14px;border-radius:8px;font-family:'Work Sans',sans-serif;font-size:14px;
+}
+#search:focus{outline:none;border-color:var(--muted)}
+.tagfilter{
+  background:var(--panel);border:1px solid var(--line);color:var(--muted);
+  padding:6px 12px;border-radius:999px;font-size:12px;font-family:'IBM Plex Mono',monospace;
+  cursor:pointer;transition:.15s;white-space:nowrap;
+}
+.tagfilter.active{color:var(--ink);border-color:var(--ink)}
+.tagscroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-top:10px}
+.tagscroll::-webkit-scrollbar{height:4px}
+.tagscroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:2px}
+
+/* ===== Layout ===== */
+main{max-width:1180px;margin:0 auto;padding:24px 20px 80px;display:grid;grid-template-columns:1fr 320px;gap:24px}
+@media(max-width:880px){main{grid-template-columns:1fr}}
+
+/* ===== Perk grid / cards ===== */
+.count-line{color:var(--muted);font-size:13px;margin-bottom:14px;font-family:'IBM Plex Mono',monospace}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.pcard{
+  background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px;
+  cursor:pointer;position:relative;transition:.15s;
+  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));
+}
+.pcard:hover{background:var(--card-hover);transform:translateY(-2px)}
+.pcard.selected{outline:2px solid var(--ink)}
+.pcard.role-survivor{border-left:3px solid var(--survivor)}
+.pcard.role-killer{border-left:3px solid var(--killer)}
+.pcard .pname{font-family:'Cormorant',serif;font-weight:600;font-size:19px;line-height:1.2;margin-bottom:2px}
+.pcard .pchar{font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.pcard .pdesc{font-size:13px;color:#c3c7d1;line-height:1.5;margin-bottom:12px}
+.pcard .ptags{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:10px;padding:3px 8px;border-radius:999px;font-family:'IBM Plex Mono',monospace;letter-spacing:.03em}
+.chip.role-survivor{background:var(--survivor-soft);color:var(--survivor)}
+.chip.role-killer{background:var(--killer-soft);color:var(--killer)}
+.addbtn{
+  position:absolute;top:12px;right:14px;width:26px;height:26px;border-radius:50%;
+  border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:15px;
+  display:flex;align-items:center;justify-content:center;
+}
+.pcard.selected .addbtn{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{padding:60px 20px;text-align:center;color:var(--muted)}
+.empty h3{color:var(--ink);margin-bottom:6px}
+
+/* ===== Sidebar: build + synergies ===== */
+.sidebar{position:sticky;top:110px;align-self:start;display:flex;flex-direction:column;gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.panel h2{font-size:18px;margin-bottom:4px}
+.panel .hint{font-size:12px;color:var(--muted);margin-bottom:14px}
+.slotrow{display:flex;flex-direction:column;gap:8px}
+.slot{
+  display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:6px;
+  background:var(--card);border:1px dashed var(--line);min-height:44px;
+}
+.slot.filled{border-style:solid}
+.slot.filled.role-survivor{border-color:var(--survivor-line)}
+.slot.filled.role-killer{border-color:var(--killer-line)}
+.slot .num{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);width:16px}
+.slot .sname{font-size:13px;flex:1}
+.slot .rm{background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}
+.slot .rm:hover{color:var(--killer)}
+.slot.empty-slot .sname{color:var(--muted);font-style:italic;font-family:'Cormorant',serif}
+.clearbtn{margin-top:12px;width:100%;padding:8px;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:6px;font-size:12px;cursor:pointer;font-family:'IBM Plex Mono',monospace}
+.clearbtn:hover{color:var(--ink);border-color:var(--ink)}
+
+/* Detail / synergy panel */
+#detailPanel .dname{font-size:24px;margin-bottom:2px}
+#detailPanel .dchar{font-size:12px;color:var(--muted);font-family:'IBM Plex Mono',monospace;text-transform:uppercase;margin-bottom:12px}
+#detailPanel .ddesc{font-size:14px;line-height:1.6;color:#d3d6de;margin-bottom:16px;font-family:'Cormorant',serif;font-size:16px}
+.synlabel{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:14px 0 8px;display:flex;align-items:center;gap:8px}
+.synlabel::after{content:"";flex:1;height:1px;background:var(--line)}
+.synitem{
+  padding:10px 12px;border-radius:6px;background:var(--card);border:1px solid var(--line);
+  margin-bottom:8px;cursor:pointer;transition:.15s;
+}
+.synitem:hover{background:var(--card-hover);border-color:var(--muted)}
+.synitem .sn{font-family:'Cormorant',serif;font-weight:600;font-size:15px}
+.synitem .sr{font-size:12px;color:var(--muted);line-height:1.4;margin-top:3px}
+.placeholder-note{font-size:13px;color:var(--muted);line-height:1.6;font-style:italic;font-family:'Cormorant',serif}
+
+footer{max-width:1180px;margin:0 auto;padding:0 20px 50px;color:var(--muted);font-size:12px;line-height:1.7}
+footer a{color:var(--survivor);text-decoration:none;border-bottom:1px dotted var(--survivor-line)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <h1>Alliances de <span>Perks</span></h1>
+      <div class="sub">— Dead by Daylight, non affilié à Behaviour Interactive</div>
+    </div>
+    <div class="eyebrow" style="margin-top:6px">Choisissez un rôle, sélectionnez une compétence, découvrez ce qui s'accorde</div>
+
+    <div class="roletoggle">
+      <button data-role="survivor" class="active">Survivant</button>
+      <button data-role="killer">Tueur</button>
+    </div>
+
+    <div class="controls">
+      <input id="search" type="text" placeholder="Rechercher une perk (nom, personnage, effet)…">
+    </div>
+    <div class="tagscroll" id="tagFilters"></div>
+  </div>
+</header>
+
+<main>
+  <div>
+    <div class="count-line" id="countLine"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="sidebar">
+    <div class="panel" id="detailPanel">
+      <h2>Détail de la perk</h2>
+      <p class="placeholder-note">Cliquez sur une perk dans la liste pour voir sa description complète et les compétences qui se marient le mieux avec elle.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Votre build</h2>
+      <div class="hint">4 emplacements — cliquez sur ➕ dans une carte pour l'ajouter</div>
+      <div class="slotrow" id="buildSlots"></div>
+      <button class="clearbtn" id="clearBuild">Vider le build</button>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Outil non officiel, fait par des fans pour des fans. Les noms et personnages de <em>Dead by Daylight</em> appartiennent à Behaviour Interactive. Les descriptions sont reformulées et simplifiées, pas un texte officiel — vérifiez toujours l'effet exact en jeu, certaines valeurs évoluent au fil des mises à jour d'équilibrage. Sélection curatée d'une cinquantaine de perks par rôle, pas une base exhaustive des ~250+ perks du jeu.
+</footer>
+
+<script src="perks-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
